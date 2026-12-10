@@ -74,7 +74,7 @@ function togglePasswordVisibility() {
 const LOGO_SRC = 'logo.jpeg';
 
 // Tempelkan URL Web App (/exec) dari Google Apps Script yang terhubung ke spreadsheet Anda
-const APPS_SCRIPT_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxltOGJUfjEkxD3U9zTvD4BDhZqDMwSLDc2tphpbXmR8x6salxTGPFN6gpprrvHstaf/exec';
 
 // Nama tab sheet sesuai screenshot: "Anggota", "Presensi", "Pengaturan"
 const SHEET_NAMES = {
