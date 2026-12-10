@@ -6,7 +6,7 @@ const LOGO_SRC = 'logo.jpeg';
 
 // Opsional: Isi URL Web App (/exec) Google Apps Script jika ingin sinkron ke Google Sheets.
 // Jika dibiarkan seperti di bawah, data otomatis tersimpan rapi di localStorage browser.
-const APPS_SCRIPT_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxltOGJUfjEkxD3U9zTvD4BDhZqDMwSLDc2tphpbXmR8x6salxTGPFN6gpprrvHstaf/exec';
 
 const USE_SHEETS = APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_URL');
 
