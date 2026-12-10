@@ -2,12 +2,14 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Presensi QR - HIMA Vyakta Karya</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Presensi QR - Kabinet Vyakta Karya</title>
+  <!-- Favicon menggunakan logo Kabinet Vyakta Karya -->
+  <link rel="icon" type="image/jpeg" href="logo.jpeg" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- HTML5-QRCode Scanner -->
@@ -18,27 +20,42 @@
   <style>
     body {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #f8fafc;
+      background-color: #f6f4ef;
+      -webkit-tap-highlight-color: transparent;
     }
-    /* Custom styling untuk html5-qrcode */
+    .font-brand {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+    /* Hide scrollbar for horizontal nav on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* Custom styling untuk html5-qrcode agar responsif di mobile & desktop */
     #reader {
       border: none !important;
       border-radius: 1rem;
       overflow: hidden;
+      width: 100% !important;
     }
     #reader video {
       border-radius: 0.75rem;
       object-fit: cover;
+      width: 100% !important;
     }
     #reader__scan_region {
-      background: #0f172a;
+      background: #231912;
     }
     #reader__dashboard_section_csr button {
-      background-color: #4f46e5 !important;
-      color: white !important;
-      padding: 0.5rem 1rem !important;
-      border-radius: 0.5rem !important;
+      background-color: #3b2818 !important;
+      color: #f6f4ef !important;
+      padding: 0.55rem 1.1rem !important;
+      border-radius: 0.65rem !important;
       font-weight: 600 !important;
+      font-size: 0.85rem !important;
       border: none !important;
       cursor: pointer !important;
       margin-top: 0.5rem !important;
@@ -47,80 +64,93 @@
       display: none !important;
     }
     .tab-active {
-      background-color: #4f46e5;
-      color: #ffffff;
-      box-shadow: 0 4px 14px 0 rgba(79, 70, 229, 0.35);
+      background-color: #f6f4ef;
+      color: #2b1d12;
+      box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.22);
     }
   </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col">
+<body class="text-stone-800 min-h-screen flex flex-col">
 
   <!-- Header / Navbar -->
-  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-lg sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-md">
-          VK
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-lg sm:text-xl tracking-tight">HIMA VYAKTA KARYA</h1>
-            <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
-              E-Presensi
-            </span>
+  <header class="bg-gradient-to-r from-[#2b1d12] via-[#3e2a1b] to-[#2b1d12] text-[#f6f4ef] shadow-lg sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3.5 sm:py-4 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center justify-between w-full md:w-auto gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img
+            src="logo.jpeg"
+            onerror="this.src='WhatsApp Image 2026-10-22 at 18.01.55.jpeg'"
+            alt="Logo Kabinet Vyakta Karya"
+            class="w-11 h-11 sm:w-13 sm:h-13 rounded-xl object-cover bg-[#f6f4ef] p-0.5 border border-amber-200/40 shadow-md shrink-0"
+          />
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-brand font-bold text-base sm:text-xl tracking-wide text-[#f6f4ef] truncate">KABINET VYAKTA KARYA</h1>
+              <span class="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-amber-300/20 text-amber-200 border border-amber-300/30 shrink-0">
+                E-Presensi
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-stone-300 truncate">Manifestasi Kreativitas, Wujud Nyata Karya</p>
           </div>
-          <p class="text-xs text-slate-300">Sistem Absensi Digital Berbasis QR Code</p>
         </div>
       </div>
 
       <!-- Live Clock -->
-      <div class="flex items-center gap-3 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-xl border border-white/10">
-        <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
-        <div class="text-right">
-          <div id="live-time" class="text-sm font-bold tracking-wider text-white">00:00:00</div>
-          <div id="live-date" class="text-[11px] text-slate-300">Memuat tanggal...</div>
+      <div class="flex items-center justify-between md:justify-end w-full md:w-auto gap-3 bg-white/10 backdrop-blur-sm px-3.5 py-2 rounded-xl border border-white/10">
+        <div class="flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-amber-300 shrink-0"></i>
+          <span class="text-xs text-stone-300 md:hidden">Waktu Server:</span>
+        </div>
+        <div class="text-right flex items-center md:block gap-2">
+          <div id="live-time" class="text-xs sm:text-sm font-bold tracking-wider text-white">00:00:00</div>
+          <div id="live-date" class="text-[11px] text-stone-300">Memuat tanggal...</div>
         </div>
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="bg-slate-900/60 border-t border-white/10">
-      <div class="max-w-6xl mx-auto px-4 py-2.5 flex gap-2 overflow-x-auto">
-        <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn tab-active flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          <i data-lucide="scan-line" class="w-4 h-4"></i>
-          Scan QR
+    <!-- Navigation Tabs (Responsif: full-width grid di mobile, inline di desktop) -->
+    <div class="bg-black/25 border-t border-white/10">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 grid grid-cols-3 sm:flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="switchTab('scan')" id="tab-scan" class="tab-btn tab-active flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <i data-lucide="scan-line" class="w-4 h-4 shrink-0"></i>
+          <span>Scan QR</span>
         </button>
-        <button onclick="switchTab('kartu')" id="tab-kartu" class="tab-btn text-slate-300 hover:bg-white/10 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          <i data-lucide="qr-code" class="w-4 h-4"></i>
-          Kartu QR Anggota
+        <button onclick="switchTab('kartu')" id="tab-kartu" class="tab-btn text-stone-200 hover:bg-white/10 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
+          <span>Kartu QR</span>
         </button>
-        <button onclick="switchTab('rekap')" id="tab-rekap" class="tab-btn text-slate-300 hover:bg-white/10 flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap">
-          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-          Rekap & Laporan
+        <button onclick="switchTab('rekap')" id="tab-rekap" class="tab-btn text-stone-200 hover:bg-white/10 flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap">
+          <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0"></i>
+          <span>Rekap</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
 
     <!-- Banner Informasi Kegiatan Aktif -->
-    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div class="flex items-start sm:items-center gap-3.5">
-        <div class="p-3 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
-          <i data-lucide="calendar-check" class="w-6 h-6"></i>
+    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-200/90 mb-5 sm:mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="p-2.5 sm:p-3 rounded-xl bg-amber-50 text-[#3b2818] border border-amber-200/70 shrink-0">
+          <i data-lucide="calendar-check" class="w-5 h-5 sm:w-6 sm:h-6"></i>
         </div>
-        <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Agenda / Kegiatan Aktif</span>
-          <h2 id="display-event-name" class="text-base sm:text-lg font-bold text-slate-900">Rapat Pleno Kabinet Vyakta Karya</h2>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Batas Tepat Waktu: <span id="display-late-time" class="font-semibold text-slate-700">09:00</span> WIB
+        <div class="min-w-0">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#5c3d24]">Agenda / Kegiatan Aktif</span>
+          <h2 id="display-event-name" class="text-sm sm:text-lg font-bold text-stone-900 break-words">Rapat Pleno Kabinet Vyakta Karya</h2>
+          <p class="text-xs text-stone-500 mt-0.5">
+            Batas Tepat Waktu: <span id="display-late-time" class="font-semibold text-stone-700">09:00</span> WIB
           </p>
         </div>
       </div>
-      <div class="flex items-center gap-2 self-end md:self-center">
-        <button onclick="switchTab('rekap')" class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+      <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <button onclick="syncFromSheets()" class="flex-1 sm:flex-initial justify-center text-xs font-semibold px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          Sinkronkan
+        </button>
+        <button onclick="switchTab('rekap')" class="flex-1 sm:flex-initial justify-center text-xs font-semibold px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center gap-1.5 transition">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i>
           Ubah Agenda
         </button>
@@ -130,41 +160,44 @@
     <!-- ========================================== -->
     <!-- TAB 1: SCAN QR                             -->
     <!-- ========================================== -->
-    <section id="view-scan" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Kolom Kiri: Scanner Kamera -->
-      <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-        <div class="flex items-center justify-between mb-4">
+    <section id="view-scan" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+      <!-- Kolom Kiri: Pemindai Kamera -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-200/90">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2">
-              <i data-lucide="camera" class="w-5 h-5 text-indigo-600"></i>
-              Pemindai QR
+            <h3 class="font-bold text-stone-900 text-base sm:text-lg flex items-center gap-2">
+              <i data-lucide="camera" class="w-5 h-5 text-[#3b2818]"></i>
+              Pemindai QR Anggota
             </h3>
-            <p class="text-xs text-slate-500">Arahkan QR Code kartu anggota ke kamera untuk mencatat kehadiran</p>
+            <p class="text-xs text-stone-500">Arahkan QR Code kartu anggota ke kamera untuk mencatat kehadiran</p>
           </div>
-          <button id="btn-toggle-cam" onclick="toggleScanner()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+          <button id="btn-toggle-cam" onclick="toggleScanner()" class="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-xl bg-[#3b2818] hover:bg-[#2b1d12] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition shrink-0">
             <i data-lucide="video" class="w-4 h-4"></i>
             <span id="cam-btn-text">Mulai Kamera</span>
           </button>
         </div>
 
         <!-- Area Kamera -->
-        <div class="relative bg-slate-900 rounded-2xl overflow-hidden min-h-[280px] flex flex-col items-center justify-center border-2 border-dashed border-slate-300">
+        <div class="relative bg-[#231912] rounded-2xl overflow-hidden min-h-[240px] sm:min-h-[300px] flex flex-col items-center justify-center border-2 border-dashed border-stone-300">
           <div id="reader" class="w-full"></div>
-          <div id="camera-placeholder" class="text-center p-6 text-slate-400">
-            <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mx-auto mb-3 text-indigo-400">
-              <i data-lucide="qr-code" class="w-8 h-8"></i>
-            </div>
-            <p class="text-sm font-medium text-slate-200">Kamera Belum Aktif</p>
-            <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">Klik tombol <b>"Mulai Kamera"</b> di atas atau gunakan input manual / simulasi di samping.</p>
+          <div id="camera-placeholder" class="text-center p-5 sm:p-6 text-stone-300">
+            <img
+              src="logo.jpeg"
+              onerror="this.src='WhatsApp Image 2026-10-22 at 18.01.55.jpeg'"
+              alt="Logo Kabinet Vyakta Karya"
+              class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-[#f6f4ef] p-1 mx-auto mb-3 shadow-md"
+            />
+            <p class="text-sm font-semibold text-stone-100">Kamera Belum Aktif</p>
+            <p class="text-xs text-stone-400 mt-1 max-w-xs mx-auto">Ketuk tombol <b>"Mulai Kamera"</b> di atas atau gunakan input manual / simulasi cepat.</p>
           </div>
         </div>
 
         <!-- Input Manual Kode QR / NIM -->
-        <div class="mt-5 pt-4 border-t border-slate-100">
-          <label class="block text-xs font-semibold text-slate-600 mb-2">Input Manual ID Anggota / NIM (Jika Kamera Terkendala)</label>
-          <form onsubmit="handleManualSubmit(event)" class="flex gap-2">
-            <input type="text" id="manual-code-input" placeholder="Contoh: VK-2026-001 atau 23010101" class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
-            <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition flex items-center gap-1.5">
+        <div class="mt-4 sm:mt-5 pt-4 border-t border-stone-100">
+          <label class="block text-xs font-semibold text-stone-600 mb-2">Input Manual ID Anggota / NIM</label>
+          <form onsubmit="handleManualSubmit(event)" class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="manual-code-input" placeholder="Contoh: VK-2026-001 atau 23010101" class="flex-1 px-3.5 py-2.5 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-[#3b2818] focus:border-[#3b2818]" />
+            <button type="submit" class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-[#2b1d12] hover:bg-[#3e2a1b] text-white text-sm font-semibold transition flex items-center gap-1.5">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i>
               Absen
             </button>
@@ -173,34 +206,30 @@
       </div>
 
       <!-- Kolom Kanan: Feedback & Simulasi Cepat -->
-      <div class="lg:col-span-5 flex flex-col gap-6">
-        <!-- Status Hasil Scan Terakhir -->
-        <div id="scan-feedback-card" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 transition-all">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Status Pemindaian Terakhir</h4>
-          <div id="scan-feedback-content" class="flex items-center gap-3.5 py-2">
-            <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center shrink-0">
+      <div class="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
+        <div id="scan-feedback-card" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-200/90 transition-all">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-stone-400 mb-3">Status Pemindaian Terakhir</h4>
+          <div id="scan-feedback-content" class="flex items-center gap-3.5 py-1.5">
+            <div class="w-12 h-12 rounded-xl bg-stone-100 text-stone-400 flex items-center justify-center shrink-0">
               <i data-lucide="user-check" class="w-6 h-6"></i>
             </div>
             <div>
-              <p class="text-sm font-semibold text-slate-700">Menunggu Pemindaian...</p>
-              <p class="text-xs text-slate-500">Data anggota yang berhasil di-scan akan tampil di sini.</p>
+              <p class="text-sm font-semibold text-stone-700">Menunggu Pemindaian...</p>
+              <p class="text-xs text-stone-500">Data anggota yang berhasil di-scan akan tampil di sini.</p>
             </div>
           </div>
         </div>
 
-        <!-- Simulasi Scan Cepat -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex-1">
-          <div class="flex items-center justify-between mb-3">
-            <h4 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-200/90 flex-1">
+          <div class="flex items-center justify-between mb-2.5">
+            <h4 class="font-bold text-stone-900 text-sm flex items-center gap-1.5">
               <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
-              Simulasi Scan Cepat (Uji Coba)
+              Simulasi Scan Cepat
             </h4>
-            <span class="text-[11px] text-slate-400">Klik untuk tes</span>
+            <span class="text-[11px] text-stone-400">Ketuk untuk tes</span>
           </div>
-          <p class="text-xs text-slate-500 mb-3">Klik salah satu nama pengurus di bawah untuk mensimulasikan hasil scan QR tanpa kamera:</p>
-          <div id="quick-sim-list" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
-            <!-- Diisi otomatis via JS -->
-          </div>
+          <p class="text-xs text-stone-500 mb-3">Ketuk salah satu pengurus di bawah untuk tes presensi tanpa kamera:</p>
+          <div id="quick-sim-list" class="space-y-2 max-h-[280px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </section>
@@ -208,35 +237,40 @@
     <!-- ========================================== -->
     <!-- TAB 2: KARTU QR ANGGOTA                    -->
     <!-- ========================================== -->
-    <section id="view-kartu" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <section id="view-kartu" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
       <!-- Form Tambah Anggota -->
-      <div class="lg:col-span-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 h-fit">
-        <h3 class="font-bold text-slate-900 text-lg mb-1 flex items-center gap-2">
-          <i data-lucide="user-plus" class="w-5 h-5 text-indigo-600"></i>
+      <div class="lg:col-span-4 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-200/90 h-fit">
+        <h3 class="font-bold text-stone-900 text-base sm:text-lg mb-1 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-[#3b2818]"></i>
           Tambah Anggota Baru
         </h3>
-        <p class="text-xs text-slate-500 mb-4">Daftarkan anggota HIMA untuk otomatis membuat kode QR presensi.</p>
+        <p class="text-xs text-stone-500 mb-4">Daftarkan anggota Kabinet Vyakta Karya untuk membuat kode QR presensi.</p>
 
         <form onsubmit="addMember(event)" class="space-y-3.5">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
-            <input type="text" id="member-name" required placeholder="Contoh: Ubaidillah Faqih" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Nama Lengkap</label>
+            <input type="text" id="member-name" required placeholder="Contoh: Ubaidillah Faqih" class="w-full px-3.5 py-2.5 sm:py-2 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-[#3b2818] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">NIM / ID Anggota</label>
-            <input type="text" id="member-nim" required placeholder="Contoh: 23010109" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <label class="block text-xs font-semibold text-stone-700 mb-1">NIM / ID Anggota</label>
+            <input type="text" id="member-nim" required placeholder="Contoh: 23010111" class="w-full px-3.5 py-2.5 sm:py-2 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-[#3b2818] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Divisi / Jabatan (Kabinet Vyakta Karya)</label>
-            <select id="member-divisi" class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
-              <option value="Pengurus Inti (BPH)">Pengurus Inti (BPH)</option>
-              <option value="Divisi KAPM">Divisi KAPM</option>
-              <option value="Divisi KPSDM">Divisi KPSDM</option>
-              <option value="Divisi Medinfo">Divisi Medinfo</option>
-              <option value="Anggota Umum">Anggota Umum</option>
+            <label class="block text-xs font-semibold text-stone-700 mb-1">Jabatan / Divisi</label>
+            <select id="member-divisi" class="w-full px-3.5 py-2.5 sm:py-2 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-[#3b2818] focus:outline-none bg-white">
+              <option value="Ketua Umum">Ketua Umum</option>
+              <option value="Wakil Ketua Umum">Wakil Ketua Umum</option>
+              <option value="Sekretaris Umum">Sekretaris Umum</option>
+              <option value="Bendahara Umum">Bendahara Umum</option>
+              <option value="Ketua KAPM">Ketua KAPM</option>
+              <option value="Anggota KAPM">Anggota KAPM</option>
+              <option value="Ketua KPSDM">Ketua KPSDM</option>
+              <option value="Anggota KPSDM">Anggota KPSDM</option>
+              <option value="Ketua Medinfo">Ketua Medinfo</option>
+              <option value="Anggota Medinfo">Anggota Medinfo</option>
             </select>
           </div>
-          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-[#3b2818] hover:bg-[#2b1d12] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             Buat Kartu QR
           </button>
@@ -247,72 +281,68 @@
       <div class="lg:col-span-8">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h3 class="font-bold text-slate-900 text-lg">Daftar Kartu Identitas QR</h3>
-            <p class="text-xs text-slate-500">Unduh gambar kartu QR untuk dibagikan ke masing-masing pengurus/anggota.</p>
+            <h3 class="font-bold text-stone-900 text-base sm:text-lg">Daftar Kartu Identitas QR</h3>
+            <p class="text-xs text-stone-500">Unduh gambar kartu QR berlogo Kabinet Vyakta Karya untuk anggota.</p>
           </div>
-          <input type="text" id="search-card-input" onkeyup="renderMemberCards()" placeholder="Cari nama atau divisi..." class="px-3.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none w-full sm:w-56" />
+          <input type="text" id="search-card-input" onkeyup="renderMemberCards()" placeholder="Cari nama atau divisi..." class="px-3.5 py-2.5 sm:py-2 text-xs rounded-xl border border-stone-300 bg-white focus:ring-2 focus:ring-[#3b2818] focus:outline-none w-full sm:w-60" />
         </div>
 
-        <div id="member-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- Kartu QR di-render via JS -->
-        </div>
+        <div id="member-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
       </div>
     </section>
 
     <!-- ========================================== -->
     <!-- TAB 3: REKAP & LAPORAN ABSENSI             -->
     <!-- ========================================== -->
-    <section id="view-rekap" class="tab-view hidden space-y-6">
-      <!-- Pengaturan Kegiatan & Statistik -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Form Pengaturan Agenda -->
-        <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-          <h3 class="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
-            <i data-lucide="sliders" class="w-4 h-4 text-indigo-600"></i>
+    <section id="view-rekap" class="tab-view hidden space-y-5 sm:space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-200/90">
+          <h3 class="font-bold text-stone-900 text-base mb-3 flex items-center gap-2">
+            <i data-lucide="sliders" class="w-4 h-4 text-[#3b2818]"></i>
             Pengaturan Agenda Presensi
           </h3>
           <form onsubmit="saveEventSettings(event)" class="space-y-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kegiatan / Rapat</label>
-              <input type="text" id="input-event-name" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Nama Kegiatan / Rapat</label>
+              <input type="text" id="input-event-name" required class="w-full px-3 py-2.5 sm:py-2 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-[#3b2818] focus:outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Jam Tepat Waktu (WIB)</label>
-              <input type="time" id="input-late-time" required class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <label class="block text-xs font-semibold text-stone-600 mb-1">Batas Jam Tepat Waktu (WIB)</label>
+              <input type="time" id="input-late-time" required class="w-full px-3 py-2.5 sm:py-2 text-sm rounded-xl border border-stone-300 focus:ring-2 focus:ring-[#3b2818] focus:outline-none" />
             </div>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <button type="submit" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-[#2b1d12] hover:bg-[#3e2a1b] text-white text-xs font-semibold transition">
               Simpan Pengaturan
             </button>
           </form>
         </div>
 
-        <!-- Ringkasan Statistik -->
+        <!-- Ringkasan Statistik (2x2 di mobile, 4 kolom di tablet/desktop) -->
         <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-            <span class="text-xs font-semibold text-slate-500">Total Anggota</span>
+          <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 shadow-sm flex flex-col justify-between">
+            <span class="text-xs font-semibold text-stone-500">Total Anggota</span>
             <div class="mt-2 flex items-baseline justify-between">
-              <span id="stat-total" class="text-2xl font-extrabold text-slate-900">0</span>
-              <i data-lucide="users" class="w-5 h-5 text-slate-400"></i>
+              <span id="stat-total" class="text-xl sm:text-2xl font-extrabold text-stone-900">0</span>
+              <i data-lucide="users" class="w-5 h-5 text-stone-400"></i>
             </div>
           </div>
-          <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-sm flex flex-col justify-between">
-            <span class="text-xs font-semibold text-emerald-700">Hadir Tepat Waktu</span>
+          <div class="bg-emerald-50/70 p-3.5 sm:p-4 rounded-2xl border border-emerald-200 shadow-sm flex flex-col justify-between">
+            <span class="text-xs font-semibold text-emerald-700">Tepat Waktu</span>
             <div class="mt-2 flex items-baseline justify-between">
-              <span id="stat-ontime" class="text-2xl font-extrabold text-emerald-700">0</span>
+              <span id="stat-ontime" class="text-xl sm:text-2xl font-extrabold text-emerald-700">0</span>
               <i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>
             </div>
           </div>
-          <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 shadow-sm flex flex-col justify-between">
+          <div class="bg-amber-50/70 p-3.5 sm:p-4 rounded-2xl border border-amber-200 shadow-sm flex flex-col justify-between">
             <span class="text-xs font-semibold text-amber-700">Terlambat</span>
             <div class="mt-2 flex items-baseline justify-between">
-              <span id="stat-late" class="text-2xl font-extrabold text-amber-700">0</span>
+              <span id="stat-late" class="text-xl sm:text-2xl font-extrabold text-amber-700">0</span>
               <i data-lucide="alert-circle" class="w-5 h-5 text-amber-500"></i>
             </div>
           </div>
-          <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-200 shadow-sm flex flex-col justify-between">
+          <div class="bg-rose-50/70 p-3.5 sm:p-4 rounded-2xl border border-rose-200 shadow-sm flex flex-col justify-between">
             <span class="text-xs font-semibold text-rose-700">Belum Hadir</span>
             <div class="mt-2 flex items-baseline justify-between">
-              <span id="stat-absent" class="text-2xl font-extrabold text-rose-700">0</span>
+              <span id="stat-absent" class="text-xl sm:text-2xl font-extrabold text-rose-700">0</span>
               <i data-lucide="clock" class="w-5 h-5 text-rose-400"></i>
             </div>
           </div>
@@ -320,47 +350,52 @@
       </div>
 
       <!-- Tabel Rekap Kehadiran -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-stone-200/90 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-stone-100 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
           <div>
-            <h3 class="font-bold text-slate-900 text-lg">Log Kehadiran Anggota</h3>
-            <p class="text-xs text-slate-500">Data tersimpan otomatis di browser perangkat Anda.</p>
+            <h3 class="font-bold text-stone-900 text-base sm:text-lg">Log Kehadiran Anggota</h3>
+            <p class="text-xs text-stone-500">Filter berdasarkan jabatan/divisi atau ekspor rekap ke Excel/CSV.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="filter-divisi" onchange="renderAttendanceTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:outline-none">
-              <option value="ALL">Semua Divisi</option>
-              <option value="Pengurus Inti (BPH)">Pengurus Inti (BPH)</option>
-              <option value="Divisi KAPM">Divisi KAPM</option>
-              <option value="Divisi KPSDM">Divisi KPSDM</option>
-              <option value="Divisi Medinfo">Divisi Medinfo</option>
-              <option value="Anggota Umum">Anggota Umum</option>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <select id="filter-divisi" onchange="renderAttendanceTable()" class="px-3 py-2.5 sm:py-2 text-xs rounded-xl border border-stone-300 bg-white focus:outline-none">
+              <option value="ALL">Semua Jabatan / Divisi</option>
+              <option value="Ketua Umum">Ketua Umum</option>
+              <option value="Wakil Ketua Umum">Wakil Ketua Umum</option>
+              <option value="Sekretaris Umum">Sekretaris Umum</option>
+              <option value="Bendahara Umum">Bendahara Umum</option>
+              <option value="Ketua KAPM">Ketua KAPM</option>
+              <option value="Anggota KAPM">Anggota KAPM</option>
+              <option value="Ketua KPSDM">Ketua KPSDM</option>
+              <option value="Anggota KPSDM">Anggota KPSDM</option>
+              <option value="Ketua Medinfo">Ketua Medinfo</option>
+              <option value="Anggota Medinfo">Anggota Medinfo</option>
             </select>
-            <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              Export CSV / Excel
-            </button>
-            <button onclick="resetAttendance()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              Reset Absen
-            </button>
+            <div class="grid grid-cols-2 sm:flex gap-2">
+              <button onclick="exportToCSV()" class="justify-center px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                Export CSV
+              </button>
+              <button onclick="resetAttendance()" class="justify-center px-3.5 py-2.5 sm:py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                Reset Absen
+              </button>
+            </div>
           </div>
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="w-full text-left border-collapse min-w-[640px]">
             <thead>
-              <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+              <tr class="bg-stone-50 text-stone-500 text-[11px] uppercase tracking-wider border-b border-stone-200">
                 <th class="py-3.5 px-4 font-bold">Kode / NIM</th>
                 <th class="py-3.5 px-4 font-bold">Nama Anggota</th>
-                <th class="py-3.5 px-4 font-bold">Divisi</th>
+                <th class="py-3.5 px-4 font-bold">Jabatan / Divisi</th>
                 <th class="py-3.5 px-4 font-bold">Waktu Scan</th>
                 <th class="py-3.5 px-4 font-bold">Status</th>
                 <th class="py-3.5 px-4 font-bold text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody id="attendance-table-body" class="divide-y divide-slate-100 text-sm">
-              <!-- Diisi via JS -->
-            </tbody>
+            <tbody id="attendance-table-body" class="divide-y divide-stone-100 text-sm"></tbody>
           </table>
         </div>
       </div>
@@ -369,10 +404,18 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 mt-12">
-    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-      <p>&copy; 2026 <b>HIMA Kabinet Vyakta Karya</b>. Sistem E-Presensi QR Code.</p>
-      <p>Dibuat untuk kelancaran administrasi & kesekretariatan organisasi.</p>
+  <footer class="bg-white border-t border-stone-200 py-4 mt-10">
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-500 gap-2 text-center sm:text-left">
+      <div class="flex items-center justify-center sm:justify-start gap-2">
+        <img
+          src="logo.jpeg"
+          onerror="this.src='WhatsApp Image 2026-10-22 at 18.01.55.jpeg'"
+          alt="Logo Kabinet Vyakta Karya"
+          class="w-6 h-6 rounded object-cover"
+        />
+        <p>&copy; 2026 <b>Kabinet Vyakta Karya</b>. Manifestasi Kreativitas, Wujud Nyata Karya.</p>
+      </div>
+      <p>Sistem E-Presensi QR Code</p>
     </div>
   </footer>
 
