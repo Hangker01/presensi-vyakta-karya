@@ -1,15 +1,34 @@
 // ==========================================
-// KONFIGURASI URL WEB APP GOOGLE APPS SCRIPT
+// KONFIGURASI LOGO & URL GOOGLE APPS SCRIPT
 // ==========================================
-// Ganti URL di bawah ini dengan URL Web App (/exec) dari Deploy Google Apps Script Anda
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxltOGJUfjEkxD3U9zTvD4BDhZqDMwSLDc2tphpbXmR8x6salxTGPFN6gpprrvHstaf/exec';
+// Simpan file logo Anda di repository dengan nama "logo.jpeg" (atau sesuaikan nama file di bawah)
+const LOGO_SRC = 'logo.jpeg';
+
+// Opsional: Isi URL Web App (/exec) Google Apps Script jika ingin sinkron ke Google Sheets.
+// Jika dibiarkan seperti di bawah, data otomatis tersimpan rapi di localStorage browser.
+const APPS_SCRIPT_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI';
+
+const USE_SHEETS = APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_URL');
 
 // ==========================================
-// STATE MANAGEMENT
+// DATA AWAL PENGURUS KABINET VYAKTA KARYA
 // ==========================================
-let members = [];
-let attendanceLogs = {};
-let eventSettings = {
+const DEFAULT_MEMBERS = [
+  { id: 'VK-2026-001', nim: '23010101', name: 'Ketua Umum', divisi: 'Ketua Umum' },
+  { id: 'VK-2026-002', nim: '23010102', name: 'Wakil Ketua Umum', divisi: 'Wakil Ketua Umum' },
+  { id: 'VK-2026-003', nim: '23010103', name: 'Sekretaris Umum', divisi: 'Sekretaris Umum' },
+  { id: 'VK-2026-004', nim: '23010104', name: 'Bendahara Umum', divisi: 'Bendahara Umum' },
+  { id: 'VK-2026-005', nim: '23010105', name: 'Ketua KAPM', divisi: 'Ketua KAPM' },
+  { id: 'VK-2026-006', nim: '23010106', name: 'Anggota KAPM', divisi: 'Anggota KAPM' },
+  { id: 'VK-2026-007', nim: '23010107', name: 'Ketua KPSDM', divisi: 'Ketua KPSDM' },
+  { id: 'VK-2026-008', nim: '23010108', name: 'Anggota KPSDM', divisi: 'Anggota KPSDM' },
+  { id: 'VK-2026-009', nim: '23010109', name: 'Ketua Medinfo', divisi: 'Ketua Medinfo' },
+  { id: 'VK-2026-010', nim: '23010110', name: 'Anggota Medinfo', divisi: 'Anggota Medinfo' }
+];
+
+let members = JSON.parse(localStorage.getItem('vk_members_v2')) || DEFAULT_MEMBERS;
+let attendanceLogs = JSON.parse(localStorage.getItem('vk_attendance_v2')) || {};
+let eventSettings = JSON.parse(localStorage.getItem('vk_event_settings_v2')) || {
   name: 'Rapat Pleno Kabinet Vyakta Karya',
   lateTime: '09:00'
 };
@@ -19,33 +38,27 @@ let isScanning = false;
 let lastScannedCode = '';
 let lastScannedTime = 0;
 
+function saveLocalData() {
+  localStorage.setItem('vk_members_v2', JSON.stringify(members));
+  localStorage.setItem('vk_attendance_v2', JSON.stringify(attendanceLogs));
+  localStorage.setItem('vk_event_settings_v2', JSON.stringify(eventSettings));
+}
+
 // ==========================================
 // HELPER KOMUNIKASI FETCH KE APPS SCRIPT
 // ==========================================
 async function apiGet() {
-  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('PASTE_URL')) {
-    throw new Error('URL Google Apps Script belum diisi di file code.js!');
-  }
-  const response = await fetch(APPS_SCRIPT_URL, {
-    method: 'GET',
-    redirect: 'follow'
-  });
+  const response = await fetch(APPS_SCRIPT_URL, { method: 'GET', redirect: 'follow' });
   const json = await response.json();
   if (json.status !== 'ok') throw new Error(json.message || 'Gagal memuat data');
   return json.data;
 }
 
 async function apiPost(payload) {
-  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('PASTE_URL')) {
-    throw new Error('URL Google Apps Script belum diisi di file code.js!');
-  }
-  // Menggunakan text/plain agar terhindar dari preflight CORS OPTIONS di Google Apps Script
   const response = await fetch(APPS_SCRIPT_URL, {
     method: 'POST',
     redirect: 'follow',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8'
-    },
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload)
   });
   const json = await response.json();
@@ -54,24 +67,44 @@ async function apiPost(payload) {
 }
 
 // ==========================================
-// INISIALISASI APLIKASI & SINKRONISASI
+// INISIALISASI APLIKASI
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   lucide.createIcons();
   updateClock();
   setInterval(updateClock, 1000);
-  syncFromSheets();
+
+  document.getElementById('input-event-name').value = eventSettings.name;
+  document.getElementById('input-late-time').value = eventSettings.lateTime;
+  updateEventDisplay();
+
+  renderQuickSimList();
+  renderMemberCards();
+  renderAttendanceTable();
+
+  if (USE_SHEETS) {
+    syncFromSheets();
+  }
 });
 
 async function syncFromSheets() {
+  if (!USE_SHEETS) {
+    renderQuickSimList();
+    renderMemberCards();
+    renderAttendanceTable();
+    alert('Mode Penyimpanan Lokal aktif. Untuk menyinkronkan ke Google Sheets, isi APPS_SCRIPT_URL di code.js.');
+    return;
+  }
+
   const eventDisplay = document.getElementById('display-event-name');
   if (eventDisplay) eventDisplay.textContent = 'Menyinkronkan data dari Google Sheets...';
 
   try {
     const data = await apiGet();
-    members = data.members || [];
+    members = data.members && data.members.length ? data.members : members;
     attendanceLogs = data.attendanceLogs || {};
     eventSettings = data.eventSettings || eventSettings;
+    saveLocalData();
 
     document.getElementById('input-event-name').value = eventSettings.name;
     document.getElementById('input-late-time').value = eventSettings.lateTime;
@@ -82,7 +115,8 @@ async function syncFromSheets() {
     renderAttendanceTable();
   } catch (err) {
     console.error(err);
-    alert('Gagal terhubung ke Google Sheets: ' + err.message);
+    updateEventDisplay();
+    alert('Gagal menyinkronkan ke Google Sheets: ' + err.message);
   }
 }
 
@@ -108,11 +142,11 @@ function switchTab(tabName) {
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.classList.remove('tab-active');
-    btn.classList.add('text-slate-300', 'hover:bg-white/10');
+    btn.classList.add('text-stone-200', 'hover:bg-white/10');
   });
   const activeBtn = document.getElementById(`tab-${tabName}`);
   activeBtn.classList.add('tab-active');
-  activeBtn.classList.remove('text-slate-300', 'hover:bg-white/10');
+  activeBtn.classList.remove('text-stone-200', 'hover:bg-white/10');
 
   if (tabName !== 'scan' && isScanning) {
     stopScanner();
@@ -175,9 +209,11 @@ function startScanner() {
   placeholder.classList.add('hidden');
   html5QrCode = new Html5Qrcode("reader");
 
+  const qrboxSize = Math.min(240, Math.floor(window.innerWidth * 0.6));
+
   html5QrCode.start(
     { facingMode: "environment" },
-    { fps: 10, qrbox: { width: 220, height: 220 } },
+    { fps: 10, qrbox: { width: qrboxSize, height: qrboxSize } },
     (decodedText) => {
       const now = Date.now();
       if (decodedText === lastScannedCode && (now - lastScannedTime) < 3500) {
@@ -191,8 +227,8 @@ function startScanner() {
   ).then(() => {
     isScanning = true;
     btnText.textContent = "Matikan Kamera";
-    btn.classList.replace('bg-indigo-600', 'bg-rose-600');
-    btn.classList.replace('hover:bg-indigo-700', 'hover:bg-rose-700');
+    btn.classList.replace('bg-[#3b2818]', 'bg-rose-600');
+    btn.classList.replace('hover:bg-[#2b1d12]', 'hover:bg-rose-700');
   }).catch(() => {
     placeholder.classList.remove('hidden');
     alert("Gagal mengakses kamera. Pastikan izin kamera diizinkan pada browser.");
@@ -207,8 +243,8 @@ function stopScanner() {
       document.getElementById('camera-placeholder').classList.remove('hidden');
       const btn = document.getElementById('btn-toggle-cam');
       document.getElementById('cam-btn-text').textContent = "Mulai Kamera";
-      btn.classList.replace('bg-rose-600', 'bg-indigo-600');
-      btn.classList.replace('hover:bg-rose-700', 'hover:bg-indigo-700');
+      btn.classList.replace('bg-rose-600', 'bg-[#3b2818]');
+      btn.classList.replace('hover:bg-rose-700', 'hover:bg-[#2b1d12]');
     });
   }
 }
@@ -223,22 +259,70 @@ function handleManualSubmit(e) {
 }
 
 async function processAttendance(code) {
-  showScanFeedback('loading', 'Mencatat Presensi...', `Mengirim kode "${code}" ke Google Sheets...`);
+  if (USE_SHEETS) {
+    showScanFeedback('loading', 'Mencatat Presensi...', `Mengirim kode "${code}" ke Google Sheets...`);
+    try {
+      const res = await apiPost({ action: 'recordAttendance', code: code });
+      playBeep(res.status);
+      showScanFeedback(res.status, res.title, res.subtitle);
 
-  try {
-    const res = await apiPost({ action: 'recordAttendance', code: code });
-    playBeep(res.status);
-    showScanFeedback(res.status, res.title, res.subtitle);
-
-    if (res.status === 'success' && res.memberId) {
-      attendanceLogs[res.memberId] = res.log;
-      renderQuickSimList();
-      renderAttendanceTable();
+      if (res.status === 'success' && res.memberId) {
+        attendanceLogs[res.memberId] = res.log;
+        saveLocalData();
+        renderQuickSimList();
+        renderAttendanceTable();
+      }
+    } catch (err) {
+      playBeep('error');
+      showScanFeedback('error', 'Gagal Terhubung ke Server', err.message);
     }
-  } catch (err) {
-    playBeep('error');
-    showScanFeedback('error', 'Gagal Terhubung ke Server', err.message);
+    return;
   }
+
+  // Mode Lokal (localStorage)
+  const member = members.find(m => m.id.toLowerCase() === code.toLowerCase() || m.nim.toLowerCase() === code.toLowerCase());
+
+  if (!member) {
+    playBeep('error');
+    showScanFeedback('error', 'Kode QR Tidak Dikenali', `Kode "${code}" tidak terdaftar di database Kabinet Vyakta Karya.`);
+    return;
+  }
+
+  if (attendanceLogs[member.id]) {
+    playBeep('warning');
+    const existing = attendanceLogs[member.id];
+    showScanFeedback(
+      'warning',
+      `${member.name} Sudah Absen!`,
+      `Tercatat hadir pukul ${existing.time} WIB (${existing.status}).`
+    );
+    return;
+  }
+
+  const now = new Date();
+  const currentHours = String(now.getHours()).padStart(2, '0');
+  const currentMinutes = String(now.getMinutes()).padStart(2, '0');
+  const currentSeconds = String(now.getSeconds()).padStart(2, '0');
+  const timeFormatted = `${currentHours}:${currentMinutes}:${currentSeconds}`;
+  const timeCompare = `${currentHours}:${currentMinutes}`;
+
+  const status = timeCompare <= eventSettings.lateTime ? 'Tepat Waktu' : 'Terlambat';
+
+  attendanceLogs[member.id] = {
+    time: timeFormatted,
+    status: status,
+    date: now.toLocaleDateString('id-ID')
+  };
+
+  saveLocalData();
+  playBeep('success');
+  showScanFeedback(
+    'success',
+    `Berhasil: ${member.name}`,
+    `${member.divisi} • Pukul ${timeFormatted} WIB (${status})`
+  );
+  renderQuickSimList();
+  renderAttendanceTable();
 }
 
 function showScanFeedback(type, title, subtitle) {
@@ -259,18 +343,18 @@ function showScanFeedback(type, title, subtitle) {
     borderClass = 'border-rose-400 bg-rose-50/40';
   } else if (type === 'loading') {
     iconName = 'loader-2';
-    colors = 'bg-indigo-100 text-indigo-600 animate-spin';
-    borderClass = 'border-indigo-300 bg-indigo-50/30';
+    colors = 'bg-amber-100 text-[#3b2818] animate-spin';
+    borderClass = 'border-amber-300 bg-amber-50/30';
   }
 
-  card.className = `rounded-2xl p-5 shadow-sm border-2 transition-all ${borderClass}`;
+  card.className = `rounded-2xl p-4 sm:p-5 shadow-sm border-2 transition-all ${borderClass}`;
   content.innerHTML = `
-    <div class="w-12 h-12 rounded-xl ${colors} flex items-center justify-center shrink-0">
+    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl ${colors} flex items-center justify-center shrink-0">
       <i data-lucide="${iconName}" class="w-6 h-6"></i>
     </div>
-    <div>
-      <p class="text-sm font-bold text-slate-900">${title}</p>
-      <p class="text-xs text-slate-600 mt-0.5">${subtitle}</p>
+    <div class="min-w-0">
+      <p class="text-sm font-bold text-stone-900 break-words">${title}</p>
+      <p class="text-xs text-stone-600 mt-0.5 break-words">${subtitle}</p>
     </div>
   `;
   lucide.createIcons();
@@ -281,14 +365,14 @@ function renderQuickSimList() {
   container.innerHTML = members.map(m => {
     const isPresent = !!attendanceLogs[m.id];
     return `
-      <button onclick="processAttendance('${m.id}')" class="w-full text-left px-3 py-2.5 rounded-xl border ${isPresent ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 hover:bg-indigo-50 border-slate-200 hover:border-indigo-300'} flex items-center justify-between transition group">
-        <div>
-          <div class="text-xs font-bold text-slate-800 group-hover:text-indigo-700">${m.name}</div>
-          <div class="text-[11px] text-slate-500">${m.divisi} • ${m.id}</div>
+      <button onclick="processAttendance('${m.id}')" class="w-full text-left px-3 py-2.5 rounded-xl border ${isPresent ? 'bg-emerald-50/60 border-emerald-200' : 'bg-stone-50 hover:bg-amber-50/70 border-stone-200 hover:border-amber-300'} flex items-center justify-between gap-2 transition group">
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-stone-800 group-hover:text-[#3b2818] truncate">${m.name}</div>
+          <div class="text-[11px] text-stone-500 truncate">${m.divisi} • ${m.id}</div>
         </div>
         ${isPresent
-          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Hadir (${attendanceLogs[m.id].time.slice(0,5)})</span>`
-          : `<span class="text-[11px] font-semibold text-indigo-600 flex items-center gap-1">Scan <i data-lucide="arrow-right" class="w-3 h-3"></i></span>`
+          ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">Hadir (${attendanceLogs[m.id].time.slice(0,5)})</span>`
+          : `<span class="text-[11px] font-semibold text-[#3b2818] flex items-center gap-1 shrink-0">Scan <i data-lucide="arrow-right" class="w-3 h-3"></i></span>`
         }
       </button>
     `;
@@ -311,13 +395,16 @@ async function addMember(e) {
   const divisi = document.getElementById('member-divisi').value;
 
   try {
-    const newMember = await apiPost({
-      action: 'addNewMember',
-      name: name,
-      nim: nim,
-      divisi: divisi
-    });
+    let newMember;
+    if (USE_SHEETS) {
+      newMember = await apiPost({ action: 'addNewMember', name, nim, divisi });
+    } else {
+      const newId = `VK-2026-${String(members.length + 1).padStart(3, '0')}`;
+      newMember = { id: newId, nim, name, divisi };
+    }
     members.push(newMember);
+    saveLocalData();
+
     document.getElementById('member-name').value = '';
     document.getElementById('member-nim').value = '';
 
@@ -334,11 +421,14 @@ async function addMember(e) {
 }
 
 async function deleteMember(id) {
-  if (!confirm('Hapus anggota ini dari Google Sheets?')) return;
+  if (!confirm('Hapus anggota ini dari daftar?')) return;
   try {
-    await apiPost({ action: 'removeMember', memberId: id });
+    if (USE_SHEETS) {
+      await apiPost({ action: 'removeMember', memberId: id });
+    }
     members = members.filter(m => m.id !== id);
     delete attendanceLogs[id];
+    saveLocalData();
     renderMemberCards();
     renderQuickSimList();
     renderAttendanceTable();
@@ -358,31 +448,36 @@ function renderMemberCards() {
   );
 
   grid.innerHTML = filtered.map(m => `
-    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between">
-      <div class="bg-gradient-to-r from-slate-900 to-indigo-950 px-4 py-3 text-white flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-6 h-6 rounded-md bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">VK</span>
-          <span class="text-xs font-bold tracking-wide">HIMA VYAKTA KARYA</span>
+    <div class="bg-[#f9f7f2] rounded-2xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between">
+      <div class="bg-[#2b1d12] px-4 py-3 text-[#f6f4ef] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <img
+            src="${LOGO_SRC}"
+            onerror="this.src='WhatsApp Image 2026-10-22 at 18.01.55.jpeg'"
+            alt="Logo Vyakta Karya"
+            class="w-7 h-7 rounded-md object-cover bg-[#f6f4ef] shrink-0"
+          />
+          <span class="font-brand text-xs font-bold tracking-wide truncate">KABINET VYAKTA KARYA</span>
         </div>
-        <button onclick="deleteMember('${m.id}')" title="Hapus Anggota" class="text-slate-400 hover:text-rose-400 transition">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        <button onclick="deleteMember('${m.id}')" title="Hapus Anggota" class="text-stone-400 hover:text-rose-400 transition shrink-0 p-1">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <div class="p-4 flex items-center gap-4">
-        <div id="qr-${m.id}" class="p-2 bg-white border border-slate-200 rounded-xl shrink-0"></div>
+      <div class="p-4 flex items-center gap-3.5 sm:gap-4">
+        <div id="qr-${m.id}" class="p-2 bg-white border border-stone-200 rounded-xl shrink-0"></div>
         <div class="min-w-0 flex-1">
-          <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 mb-1">
+          <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100/80 text-[#3b2818] mb-1">
             ${m.divisi}
           </span>
-          <h4 class="font-bold text-slate-900 text-sm truncate">${m.name}</h4>
-          <p class="text-xs text-slate-500 mt-0.5">NIM: ${m.nim}</p>
-          <p class="text-[11px] font-mono text-slate-400 mt-0.5">${m.id}</p>
+          <h4 class="font-bold text-stone-900 text-sm truncate">${m.name}</h4>
+          <p class="text-xs text-stone-500 mt-0.5">NIM: ${m.nim}</p>
+          <p class="text-[11px] font-mono text-stone-400 mt-0.5">${m.id}</p>
         </div>
       </div>
 
-      <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex justify-end">
-        <button onclick="downloadMemberCard('${m.id}')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1.5">
+      <div class="px-4 py-2.5 bg-white border-t border-stone-200/80 flex justify-end">
+        <button onclick="downloadMemberCard('${m.id}')" class="text-xs font-semibold text-[#3b2818] hover:text-[#2b1d12] flex items-center gap-1.5 py-1">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           Unduh Kartu PNG
         </button>
@@ -398,7 +493,7 @@ function renderMemberCards() {
         text: m.id,
         width: 84,
         height: 84,
-        colorDark: "#0f172a",
+        colorDark: "#2b1d12",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.H
       });
@@ -414,54 +509,76 @@ function downloadMemberCard(memberId) {
   if (!member || !qrCanvas) return;
 
   const canvas = document.createElement('canvas');
-  canvas.width = 600;
-  canvas.height = 340;
+  canvas.width = 640;
+  canvas.height = 360;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#f6f4ef';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(0, 0, canvas.width, 75);
+  ctx.fillStyle = '#2b1d12';
+  ctx.fillRect(0, 0, canvas.width, 76);
 
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.roundRect(24, 18, 40, 40, 8);
-  ctx.fill();
-  ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 18px sans-serif';
-  ctx.fillText('VK', 32, 44);
+  ctx.drawImage(qrCanvas, 32, 106, 185, 185);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 20px sans-serif';
-  ctx.fillText('HIMA VYAKTA KARYA', 78, 40);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '13px sans-serif';
-  ctx.fillText('KARTU PRESENSI DIGITAL ANGGOTA', 78, 58);
+  ctx.fillStyle = '#6b4423';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText(member.divisi.toUpperCase(), 242, 134);
 
-  ctx.drawImage(qrCanvas, 32, 105, 190, 190);
-
-  ctx.fillStyle = '#4f46e5';
-  ctx.font = 'bold 15px sans-serif';
-  ctx.fillText(member.divisi.toUpperCase(), 250, 135);
-
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = '#2b1d12';
   ctx.font = 'bold 26px sans-serif';
-  ctx.fillText(member.name, 250, 175);
+  ctx.fillText(member.name, 242, 174);
 
-  ctx.fillStyle = '#475569';
+  ctx.fillStyle = '#44403c';
   ctx.font = '18px sans-serif';
-  ctx.fillText(`NIM : ${member.nim}`, 250, 215);
-  ctx.fillText(`ID    : ${member.id}`, 250, 245);
+  ctx.fillText(`NIM : ${member.nim}`, 242, 214);
+  ctx.fillText(`ID    : ${member.id}`, 242, 244);
 
-  ctx.strokeStyle = '#cbd5e1';
+  ctx.fillStyle = '#78716c';
+  ctx.font = 'italic 13px sans-serif';
+  ctx.fillText('Manifestasi Kreativitas, Wujud Nyata Karya', 242, 282);
+
+  ctx.strokeStyle = '#3b2818';
   ctx.lineWidth = 4;
   ctx.strokeRect(0, 0, canvas.width, canvas.height);
 
-  const link = document.createElement('a');
-  link.download = `Kartu_QR_${member.name.replace(/\s+/g, '_')}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  const logoImg = new Image();
+  logoImg.crossOrigin = 'anonymous';
+
+  const finishDownload = () => {
+    const link = document.createElement('a');
+    link.download = `Kartu_QR_${member.name.replace(/\s+/g, '_')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  logoImg.onload = () => {
+    ctx.fillStyle = '#f6f4ef';
+    ctx.beginPath();
+    ctx.roundRect(20, 12, 52, 52, 8);
+    ctx.fill();
+    ctx.drawImage(logoImg, 22, 14, 48, 48);
+
+    ctx.fillStyle = '#f6f4ef';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('KABINET VYAKTA KARYA', 86, 38);
+    ctx.fillStyle = '#e7e5e4';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('KARTU PRESENSI DIGITAL ANGGOTA', 86, 58);
+    finishDownload();
+  };
+
+  logoImg.onerror = () => {
+    ctx.fillStyle = '#f6f4ef';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('KABINET VYAKTA KARYA', 28, 38);
+    ctx.fillStyle = '#e7e5e4';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('KARTU PRESENSI DIGITAL ANGGOTA', 28, 58);
+    finishDownload();
+  };
+
+  logoImg.src = LOGO_SRC;
 }
 
 // ==========================================
@@ -477,14 +594,15 @@ async function saveEventSettings(e) {
   const newLateTime = document.getElementById('input-late-time').value;
 
   try {
-    const updated = await apiPost({
-      action: 'updateSettings',
-      eventName: newName,
-      lateTime: newLateTime
-    });
-    eventSettings = updated;
+    if (USE_SHEETS) {
+      const updated = await apiPost({ action: 'updateSettings', eventName: newName, lateTime: newLateTime });
+      eventSettings = updated;
+    } else {
+      eventSettings = { name: newName, lateTime: newLateTime };
+    }
+    saveLocalData();
     updateEventDisplay();
-    alert('Pengaturan agenda presensi berhasil disimpan ke Google Sheets!');
+    alert('Pengaturan agenda presensi berhasil disimpan!');
   } catch (err) {
     alert('Gagal menyimpan pengaturan: ' + err.message);
   } finally {
@@ -522,7 +640,7 @@ function renderAttendanceTable() {
 
   tbody.innerHTML = filtered.map(m => {
     const log = attendanceLogs[m.id];
-    let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Belum Hadir</span>`;
+    let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600">Belum Hadir</span>`;
     if (log) {
       statusBadge = log.status === 'Tepat Waktu'
         ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tepat Waktu</span>`
@@ -530,18 +648,18 @@ function renderAttendanceTable() {
     }
 
     return `
-      <tr class="hover:bg-slate-50/80 transition">
+      <tr class="hover:bg-stone-50/80 transition">
         <td class="py-3.5 px-4">
-          <div class="font-mono text-xs font-bold text-slate-800">${m.id}</div>
-          <div class="text-[11px] text-slate-500">${m.nim}</div>
+          <div class="font-mono text-xs font-bold text-stone-800">${m.id}</div>
+          <div class="text-[11px] text-stone-500">${m.nim}</div>
         </td>
-        <td class="py-3.5 px-4 font-semibold text-slate-900">${m.name}</td>
-        <td class="py-3.5 px-4 text-xs text-slate-600">${m.divisi}</td>
-        <td class="py-3.5 px-4 font-mono text-xs text-slate-700">${log ? log.time + ' WIB' : '-'}</td>
+        <td class="py-3.5 px-4 font-semibold text-stone-900">${m.name}</td>
+        <td class="py-3.5 px-4 text-xs text-stone-600">${m.divisi}</td>
+        <td class="py-3.5 px-4 font-mono text-xs text-stone-700">${log ? log.time + ' WIB' : '-'}</td>
         <td class="py-3.5 px-4">${statusBadge}</td>
-        <td class="py-3.5 px-4 text-right">
+        <td class="py-3.5 px-4 text-right whitespace-nowrap">
           ${!log
-            ? `<button onclick="processAttendance('${m.id}')" class="text-xs font-semibold text-indigo-600 hover:underline">Tandai Hadir</button>`
+            ? `<button onclick="processAttendance('${m.id}')" class="text-xs font-semibold text-[#3b2818] hover:underline">Tandai Hadir</button>`
             : `<button onclick="removeSingleAttendance('${m.id}')" class="text-xs font-semibold text-rose-500 hover:underline">Batalkan</button>`
           }
         </td>
@@ -552,8 +670,11 @@ function renderAttendanceTable() {
 
 async function removeSingleAttendance(memberId) {
   try {
-    await apiPost({ action: 'removeSingleLog', memberId: memberId });
+    if (USE_SHEETS) {
+      await apiPost({ action: 'removeSingleLog', memberId: memberId });
+    }
     delete attendanceLogs[memberId];
+    saveLocalData();
     renderAttendanceTable();
     renderQuickSimList();
   } catch (err) {
@@ -562,10 +683,13 @@ async function removeSingleAttendance(memberId) {
 }
 
 async function resetAttendance() {
-  if (!confirm('Hapus semua data kehadiran di Google Sheets untuk kegiatan baru?')) return;
+  if (!confirm('Hapus semua data kehadiran untuk kegiatan baru?')) return;
   try {
-    await apiPost({ action: 'clearAllAttendance' });
+    if (USE_SHEETS) {
+      await apiPost({ action: 'clearAllAttendance' });
+    }
     attendanceLogs = {};
+    saveLocalData();
     renderAttendanceTable();
     renderQuickSimList();
   } catch (err) {
@@ -578,7 +702,7 @@ function exportToCSV() {
     ['Agenda Kegiatan', eventSettings.name],
     ['Batas Tepat Waktu', eventSettings.lateTime + ' WIB'],
     [],
-    ['ID Anggota', 'NIM', 'Nama Lengkap', 'Divisi', 'Tanggal', 'Waktu Scan', 'Status Kehadiran']
+    ['ID Anggota', 'NIM', 'Nama Lengkap', 'Jabatan / Divisi', 'Tanggal', 'Waktu Scan', 'Status Kehadiran']
   ];
 
   members.forEach(m => {
@@ -599,7 +723,7 @@ function exportToCSV() {
   const link = document.createElement("a");
   const safeEventName = eventSettings.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
   link.setAttribute("href", encodedUri);
-  link.setAttribute("download", `Presensi_HIMA_VK_${safeEventName}.csv`);
+  link.setAttribute("download", `Presensi_Vyakta_Karya_${safeEventName}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
