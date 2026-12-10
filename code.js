@@ -8,7 +8,14 @@ const LOGO_SRC = 'logo.jpeg';
 // Jika dibiarkan seperti di bawah, data otomatis tersimpan rapi di localStorage browser.
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxltOGJUfjEkxD3U9zTvD4BDhZqDMwSLDc2tphpbXmR8x6salxTGPFN6gpprrvHstaf/exec';
 
-const USE_SHEETS = APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('https://script.google.com/macros/s/AKfycbxltOGJUfjEkxD3U9zTvD4BDhZqDMwSLDc2tphpbXmR8x6salxTGPFN6gpprrvHstaf/exec');
+// Nama tab sheet sesuai screenshot: "Anggota", "Presensi", "Pengaturan"
+const SHEET_NAMES = {
+  members: 'Anggota',
+  attendance: 'Presensi',
+  settings: 'Pengaturan'
+};
+
+const USE_SHEETS = APPS_SCRIPT_URL && !APPS_SCRIPT_URL.includes('PASTE_URL');
 
 // ==========================================
 // DATA AWAL PENGURUS KABINET VYAKTA KARYA
