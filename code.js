@@ -1,12 +1,80 @@
 // ==========================================
-// KONFIGURASI LOGO & URL GOOGLE APPS SCRIPT
+// PASSWORD AKSES MASUK WEB (150805)
 // ==========================================
-// Simpan file logo Anda di repository dengan nama "logo.jpeg" (atau sesuaikan nama file di bawah)
+const ACCESS_PASSWORD = '150805';
+const AUTH_SESSION_KEY = 'vk_web_unlocked_session';
+
+function isWebUnlocked() {
+  return sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+}
+
+function applyAuthGate() {
+  const lockScreen = document.getElementById('auth-lock-screen');
+  if (!lockScreen) return;
+
+  if (isWebUnlocked()) {
+    lockScreen.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
+  } else {
+    lockScreen.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    if (isScanning) {
+      stopScanner();
+    }
+    setTimeout(() => {
+      const input = document.getElementById('access-password-input');
+      if (input) input.focus();
+    }, 50);
+  }
+}
+
+function handleUnlockSubmit(e) {
+  e.preventDefault();
+  const input = document.getElementById('access-password-input');
+  const errMsg = document.getElementById('auth-error-msg');
+  if (!input) return;
+
+  const entered = input.value.trim();
+  if (entered === ACCESS_PASSWORD) {
+    sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+    input.value = '';
+    if (errMsg) errMsg.classList.add('hidden');
+    applyAuthGate();
+  } else {
+    if (errMsg) errMsg.classList.remove('hidden');
+    input.select();
+  }
+}
+
+function lockWebAccess() {
+  sessionStorage.removeItem(AUTH_SESSION_KEY);
+  const errMsg = document.getElementById('auth-error-msg');
+  if (errMsg) errMsg.classList.add('hidden');
+  applyAuthGate();
+}
+
+function togglePasswordVisibility() {
+  const input = document.getElementById('access-password-input');
+  const icon = document.getElementById('pw-eye-icon');
+  if (!input) return;
+
+  if (input.type === 'password') {
+    input.type = 'text';
+    if (icon) icon.setAttribute('data-lucide', 'eye-off');
+  } else {
+    input.type = 'password';
+    if (icon) icon.setAttribute('data-lucide', 'eye');
+  }
+  lucide.createIcons();
+}
+
+// ==========================================
+// KONFIGURASI LOGO, SHEET & GOOGLE APPS SCRIPT
+// ==========================================
 const LOGO_SRC = 'logo.jpeg';
 
-// Opsional: Isi URL Web App (/exec) Google Apps Script jika ingin sinkron ke Google Sheets.
-// Jika dibiarkan seperti di bawah, data otomatis tersimpan rapi di localStorage browser.
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxltOGJUfjEkxD3U9zTvD4BDhZqDMwSLDc2tphpbXmR8x6salxTGPFN6gpprrvHstaf/exec';
+// Tempelkan URL Web App (/exec) dari Google Apps Script yang terhubung ke spreadsheet Anda
+const APPS_SCRIPT_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_ANDA_DI_SINI';
 
 // Nama tab sheet sesuai screenshot: "Anggota", "Presensi", "Pengaturan"
 const SHEET_NAMES = {
@@ -55,18 +123,28 @@ function saveLocalData() {
 // HELPER KOMUNIKASI FETCH KE APPS SCRIPT
 // ==========================================
 async function apiGet() {
-  const response = await fetch(APPS_SCRIPT_URL, { method: 'GET', redirect: 'follow' });
+  const url = new URL(APPS_SCRIPT_URL);
+  url.searchParams.set('sheetAnggota', SHEET_NAMES.members);
+  url.searchParams.set('sheetPresensi', SHEET_NAMES.attendance);
+  url.searchParams.set('sheetPengaturan', SHEET_NAMES.settings);
+
+  const response = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
   const json = await response.json();
   if (json.status !== 'ok') throw new Error(json.message || 'Gagal memuat data');
   return json.data;
 }
 
 async function apiPost(payload) {
+  const bodyPayload = {
+    ...payload,
+    sheets: SHEET_NAMES
+  };
+
   const response = await fetch(APPS_SCRIPT_URL, {
     method: 'POST',
     redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(bodyPayload)
   });
   const json = await response.json();
   if (json.status !== 'ok') throw new Error(json.message || 'Gagal memproses permintaan');
@@ -99,7 +177,7 @@ async function syncFromSheets() {
     renderQuickSimList();
     renderMemberCards();
     renderAttendanceTable();
-    alert('Mode Penyimpanan Lokal aktif. Untuk menyinkronkan ke Google Sheets, isi APPS_SCRIPT_URL di code.js.');
+    alert('Mode Penyimpanan Lokal aktif. Isi APPS_SCRIPT_URL di code.js untuk menyinkronkan ke sheet Anggota, Presensi, dan Pengaturan.');
     return;
   }
 
@@ -108,9 +186,16 @@ async function syncFromSheets() {
 
   try {
     const data = await apiGet();
-    members = data.members && data.members.length ? data.members : members;
+    if (Array.isArray(data.members) && data.members.length > 0) {
+      members = data.members;
+    }
     attendanceLogs = data.attendanceLogs || {};
-    eventSettings = data.eventSettings || eventSettings;
+    if (data.eventSettings) {
+      eventSettings = {
+        name: data.eventSettings.name || eventSettings.name,
+        lateTime: data.eventSettings.lateTime || eventSettings.lateTime
+      };
+    }
     saveLocalData();
 
     document.getElementById('input-event-name').value = eventSettings.name;
@@ -267,7 +352,7 @@ function handleManualSubmit(e) {
 
 async function processAttendance(code) {
   if (USE_SHEETS) {
-    showScanFeedback('loading', 'Mencatat Presensi...', `Mengirim kode "${code}" ke Google Sheets...`);
+    showScanFeedback('loading', 'Mencatat Presensi...', `Menyimpan ke sheet "${SHEET_NAMES.attendance}"...`);
     try {
       const res = await apiPost({ action: 'recordAttendance', code: code });
       playBeep(res.status);
@@ -281,7 +366,7 @@ async function processAttendance(code) {
       }
     } catch (err) {
       playBeep('error');
-      showScanFeedback('error', 'Gagal Terhubung ke Server', err.message);
+      showScanFeedback('error', 'Gagal Terhubung ke Sheet', err.message);
     }
     return;
   }
@@ -291,7 +376,7 @@ async function processAttendance(code) {
 
   if (!member) {
     playBeep('error');
-    showScanFeedback('error', 'Kode QR Tidak Dikenali', `Kode "${code}" tidak terdaftar di database Kabinet Vyakta Karya.`);
+    showScanFeedback('error', 'Kode QR Tidak Dikenali', `Kode "${code}" tidak terdaftar di sheet Anggota.`);
     return;
   }
 
@@ -428,7 +513,7 @@ async function addMember(e) {
 }
 
 async function deleteMember(id) {
-  if (!confirm('Hapus anggota ini dari daftar?')) return;
+  if (!confirm('Hapus anggota ini dari sheet Anggota?')) return;
   try {
     if (USE_SHEETS) {
       await apiPost({ action: 'removeMember', memberId: id });
@@ -609,7 +694,7 @@ async function saveEventSettings(e) {
     }
     saveLocalData();
     updateEventDisplay();
-    alert('Pengaturan agenda presensi berhasil disimpan!');
+    alert('Pengaturan agenda presensi berhasil disimpan ke sheet Pengaturan!');
   } catch (err) {
     alert('Gagal menyimpan pengaturan: ' + err.message);
   } finally {
@@ -690,7 +775,7 @@ async function removeSingleAttendance(memberId) {
 }
 
 async function resetAttendance() {
-  if (!confirm('Hapus semua data kehadiran untuk kegiatan baru?')) return;
+  if (!confirm('Hapus semua data kehadiran di sheet Presensi untuk kegiatan baru?')) return;
   try {
     if (USE_SHEETS) {
       await apiPost({ action: 'clearAllAttendance' });
