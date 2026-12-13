@@ -391,14 +391,24 @@ async function processAttendance(code) {
     return;
   }
 
-  const now = new Date();
-  const currentHours = String(now.getHours()).padStart(2, '0');
-  const currentMinutes = String(now.getMinutes()).padStart(2, '0');
-  const currentSeconds = String(now.getSeconds()).padStart(2, '0');
-  const timeFormatted = `${currentHours}:${currentMinutes}:${currentSeconds}`;
-  const timeCompare = `${currentHours}:${currentMinutes}`;
+  
+const now = new Date();
 
-  const status = timeCompare <= eventSettings.lateTime ? 'Tepat Waktu' : 'Terlambat';
+const currentHours = String(now.getHours()).padStart(2, '0');
+const currentMinutes = String(now.getMinutes()).padStart(2, '0');
+const currentSeconds = String(now.getSeconds()).padStart(2, '0');
+
+const timeFormatted = `${currentHours}:${currentMinutes}:${currentSeconds}`;
+const timeCompare = `${currentHours}:${currentMinutes}`;
+
+// Batas waktu absensi
+const lateTime = eventSettings.lateTime;
+
+// Penentuan status absensi
+const status = timeCompare <= lateTime
+  ? 'Tepat Waktu'
+  : 'Terlambat';
+
 
   attendanceLogs[member.id] = {
     time: timeFormatted,
