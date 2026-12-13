@@ -4,6 +4,11 @@
 const ACCESS_PASSWORD = '150805';
 const AUTH_SESSION_KEY = 'vk_web_unlocked_session';
 
+let html5QrCode = null;
+let isScanning = false;
+let lastScannedCode = '';
+let lastScannedTime = 0;
+
 function isWebUnlocked() {
   return sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
 }
@@ -18,7 +23,7 @@ function applyAuthGate() {
   } else {
     lockScreen.classList.remove('hidden');
     document.body.classList.add('overflow-hidden');
-    if (isScanning) {
+    if (html5QrCode && isScanning) {
       stopScanner();
     }
     setTimeout(() => {
@@ -108,11 +113,6 @@ let eventSettings = JSON.parse(localStorage.getItem('vk_event_settings_v2')) || 
   lateTime: '09:00'
 };
 
-let html5QrCode = null;
-let isScanning = false;
-let lastScannedCode = '';
-let lastScannedTime = 0;
-
 function saveLocalData() {
   localStorage.setItem('vk_members_v2', JSON.stringify(members));
   localStorage.setItem('vk_attendance_v2', JSON.stringify(attendanceLogs));
@@ -156,6 +156,7 @@ async function apiPost(payload) {
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   lucide.createIcons();
+  applyAuthGate();
   updateClock();
   setInterval(updateClock, 1000);
 
@@ -608,4 +609,296 @@ async function deleteMember(id) {
 }
 
 function renderMemberCards() {
-  const grid = document.getElement
+  const grid = document.getElementById('member-cards-grid');
+  const keyword = document.getElementById('search-card-input').value.toLowerCase();
+
+  const filtered = members.filter(m =>
+    m.name.toLowerCase().includes(keyword) ||
+    m.divisi.toLowerCase().includes(keyword) ||
+    m.nim.toLowerCase().includes(keyword)
+  );
+
+  grid.innerHTML = filtered.map(m => `
+    <div class="bg-[#f9f7f2] rounded-2xl border border-stone-200 shadow-sm overflow-hidden flex flex-col justify-between">
+      <div class="bg-[#2b1d12] px-4 py-3 text-[#f6f4ef] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <img
+            src="${LOGO_SRC}"
+            onerror="this.src='WhatsApp Image 2026-10-22 at 18.01.55.jpeg'"
+            alt="Logo Vyakta Karya"
+            class="w-7 h-7 rounded-md object-cover bg-[#f6f4ef] shrink-0"
+          />
+          <span class="font-brand text-xs font-bold tracking-wide truncate">KABINET VYAKTA KARYA</span>
+        </div>
+        <button onclick="deleteMember('${m.id}')" title="Hapus Anggota" class="text-stone-400 hover:text-rose-400 transition shrink-0 p-1">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 flex items-center gap-3.5 sm:gap-4">
+        <div id="qr-${m.id}" class="p-2 bg-white border border-stone-200 rounded-xl shrink-0"></div>
+        <div class="min-w-0 flex-1">
+          <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100/80 text-[#3b2818] mb-1">
+            ${m.divisi}
+          </span>
+          <h4 class="font-bold text-stone-900 text-sm truncate">${m.name}</h4>
+          <p class="text-xs text-stone-500 mt-0.5">NIM: ${m.nim}</p>
+          <p class="text-[11px] font-mono text-stone-400 mt-0.5">${m.id}</p>
+        </div>
+      </div>
+
+      <div class="px-4 py-2.5 bg-white border-t border-stone-200/80 flex justify-end">
+        <button onclick="downloadMemberCard('${m.id}')" class="text-xs font-semibold text-[#3b2818] hover:text-[#2b1d12] flex items-center gap-1.5 py-1">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Unduh Kartu PNG
+        </button>
+      </div>
+    </div>
+  `).join('');
+
+  filtered.forEach(m => {
+    const qrContainer = document.getElementById(`qr-${m.id}`);
+    if (qrContainer) {
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: m.id,
+        width: 84,
+        height: 84,
+        colorDark: "#2b1d12",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+  });
+
+  lucide.createIcons();
+}
+
+function downloadMemberCard(memberId) {
+  const member = members.find(m => m.id === memberId);
+  const qrCanvas = document.querySelector(`#qr-${memberId} canvas`);
+  if (!member || !qrCanvas) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#f6f4ef';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = '#2b1d12';
+  ctx.fillRect(0, 0, canvas.width, 76);
+
+  ctx.drawImage(qrCanvas, 32, 106, 185, 185);
+
+  ctx.fillStyle = '#6b4423';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText(member.divisi.toUpperCase(), 242, 134);
+
+  ctx.fillStyle = '#2b1d12';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText(member.name, 242, 174);
+
+  ctx.fillStyle = '#44403c';
+  ctx.font = '18px sans-serif';
+  ctx.fillText(`NIM : ${member.nim}`, 242, 214);
+  ctx.fillText(`ID    : ${member.id}`, 242, 244);
+
+  ctx.fillStyle = '#78716c';
+  ctx.font = 'italic 13px sans-serif';
+  ctx.fillText('Manifestasi Kreativitas, Wujud Nyata Karya', 242, 282);
+
+  ctx.strokeStyle = '#3b2818';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
+  const logoImg = new Image();
+  logoImg.crossOrigin = 'anonymous';
+
+  const finishDownload = () => {
+    const link = document.createElement('a');
+    link.download = `Kartu_QR_${member.name.replace(/\s+/g, '_')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  };
+
+  logoImg.onload = () => {
+    ctx.fillStyle = '#f6f4ef';
+    ctx.beginPath();
+    ctx.roundRect(20, 12, 52, 52, 8);
+    ctx.fill();
+    ctx.drawImage(logoImg, 22, 14, 48, 48);
+
+    ctx.fillStyle = '#f6f4ef';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('KABINET VYAKTA KARYA', 86, 38);
+    ctx.fillStyle = '#e7e5e4';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('KARTU PRESENSI DIGITAL ANGGOTA', 86, 58);
+    finishDownload();
+  };
+
+  logoImg.onerror = () => {
+    ctx.fillStyle = '#f6f4ef';
+    ctx.font = 'bold 20px Georgia, serif';
+    ctx.fillText('KABINET VYAKTA KARYA', 28, 38);
+    ctx.fillStyle = '#e7e5e4';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('KARTU PRESENSI DIGITAL ANGGOTA', 28, 58);
+    finishDownload();
+  };
+
+  logoImg.src = LOGO_SRC;
+}
+
+// ==========================================
+// REKAP ABSENSI, PENGATURAN & EXPORT CSV
+// ==========================================
+async function saveEventSettings(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan...';
+
+  const newName = document.getElementById('input-event-name').value.trim();
+  const newLateTime = formatTime(document.getElementById('input-late-time').value);
+
+  try {
+    if (USE_SHEETS) {
+      const updated = await apiPost({ action: 'updateSettings', eventName: newName, lateTime: newLateTime });
+      eventSettings = {
+        name: updated?.name || newName,
+        lateTime: formatTime(updated?.lateTime || newLateTime)
+      };
+    } else {
+      eventSettings = { name: newName, lateTime: newLateTime };
+    }
+    saveLocalData();
+    updateEventDisplay();
+    alert('Pengaturan agenda presensi berhasil disimpan ke sheet Pengaturan!');
+  } catch (err) {
+    alert('Gagal menyimpan pengaturan: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Simpan Pengaturan';
+  }
+}
+
+function updateEventDisplay() {
+  document.getElementById('display-event-name').textContent = eventSettings.name;
+  document.getElementById('display-late-time').textContent = formatTime(eventSettings.lateTime);
+}
+
+function renderAttendanceTable() {
+  const tbody = document.getElementById('attendance-table-body');
+  const filterDiv = document.getElementById('filter-divisi').value;
+
+  let ontimeCount = 0;
+  let lateCount = 0;
+  let absentCount = 0;
+
+  members.forEach(m => {
+    const log = attendanceLogs[m.id];
+    if (!log) absentCount++;
+    else if (log.status === 'Tepat Waktu') ontimeCount++;
+    else lateCount++;
+  });
+
+  document.getElementById('stat-total').textContent = members.length;
+  document.getElementById('stat-ontime').textContent = ontimeCount;
+  document.getElementById('stat-late').textContent = lateCount;
+  document.getElementById('stat-absent').textContent = absentCount;
+
+  const filtered = filterDiv === 'ALL' ? members : members.filter(m => m.divisi === filterDiv);
+
+  tbody.innerHTML = filtered.map(m => {
+    const log = attendanceLogs[m.id];
+    let statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-600">Belum Hadir</span>`;
+    if (log) {
+      statusBadge = log.status === 'Tepat Waktu'
+        ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Tepat Waktu</span>`
+        : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Terlambat</span>`;
+    }
+
+    return `
+      <tr class="hover:bg-stone-50/80 transition">
+        <td class="py-3.5 px-4">
+          <div class="font-mono text-xs font-bold text-stone-800">${m.id}</div>
+          <div class="text-[11px] text-stone-500">${m.nim}</div>
+        </td>
+        <td class="py-3.5 px-4 font-semibold text-stone-900">${m.name}</td>
+        <td class="py-3.5 px-4 text-xs text-stone-600">${m.divisi}</td>
+        <td class="py-3.5 px-4 font-mono text-xs text-stone-700">${log ? formatLogTime(log.time) + ' WIB' : '-'}</td>
+        <td class="py-3.5 px-4">${statusBadge}</td>
+        <td class="py-3.5 px-4 text-right whitespace-nowrap">
+          ${!log
+            ? `<button onclick="processAttendance('${m.id}')" class="text-xs font-semibold text-[#3b2818] hover:underline">Tandai Hadir</button>`
+            : `<button onclick="removeSingleAttendance('${m.id}')" class="text-xs font-semibold text-rose-500 hover:underline">Batalkan</button>`
+          }
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function removeSingleAttendance(memberId) {
+  try {
+    if (USE_SHEETS) {
+      await apiPost({ action: 'removeSingleLog', memberId: memberId });
+    }
+    delete attendanceLogs[memberId];
+    saveLocalData();
+    renderAttendanceTable();
+    renderQuickSimList();
+  } catch (err) {
+    alert('Gagal membatalkan kehadiran: ' + err.message);
+  }
+}
+
+async function resetAttendance() {
+  if (!confirm('Hapus semua data kehadiran di sheet Presensi untuk kegiatan baru?')) return;
+  try {
+    if (USE_SHEETS) {
+      await apiPost({ action: 'clearAllAttendance' });
+    }
+    attendanceLogs = {};
+    saveLocalData();
+    renderAttendanceTable();
+    renderQuickSimList();
+  } catch (err) {
+    alert('Gagal mereset presensi: ' + err.message);
+  }
+}
+
+function exportToCSV() {
+  const rows = [
+    ['Agenda Kegiatan', eventSettings.name],
+    ['Batas Tepat Waktu', formatTime(eventSettings.lateTime) + ' WIB'],
+    [],
+    ['ID Anggota', 'NIM', 'Nama Lengkap', 'Jabatan / Divisi', 'Tanggal', 'Waktu Scan', 'Status Kehadiran']
+  ];
+
+  members.forEach(m => {
+    const log = attendanceLogs[m.id];
+    rows.push([
+      m.id,
+      m.nim,
+      `"${m.name}"`,
+      `"${m.divisi}"`,
+      log ? log.date : '-',
+      log ? formatLogTime(log.time) : '-',
+      log ? log.status : 'Belum Hadir'
+    ]);
+  });
+
+  const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
+  const encodedUri = encodeURI(csvContent);
+  const link = document.createElement("a");
+  const safeEventName = eventSettings.name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+  link.setAttribute("href", encodedUri);
+  link.setAttribute("download", `Presensi_Vyakta_Karya_${safeEventName}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
