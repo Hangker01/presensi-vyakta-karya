@@ -159,6 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateClock();
   setInterval(updateClock, 1000);
 
+  eventSettings.lateTime = formatTime(eventSettings.lateTime);
   document.getElementById('input-event-name').value = eventSettings.name;
   document.getElementById('input-late-time').value = eventSettings.lateTime;
   updateEventDisplay();
@@ -193,12 +194,13 @@ async function syncFromSheets() {
     if (data.eventSettings) {
       eventSettings = {
         name: data.eventSettings.name || eventSettings.name,
-        lateTime: data.eventSettings.lateTime || eventSettings.lateTime
+        lateTime: formatTime(data.eventSettings.lateTime || eventSettings.lateTime)
       };
     }
     saveLocalData();
 
     document.getElementById('input-event-name').value = eventSettings.name;
+    eventSettings.lateTime = formatTime(eventSettings.lateTime);
     document.getElementById('input-late-time').value = eventSettings.lateTime;
     updateEventDisplay();
 
@@ -216,14 +218,39 @@ async function syncFromSheets() {
 // JAM REAL-TIME & NAVIGASI TAB
 // ==========================================
 
+// Normalisasi nilai waktu dari input, localStorage, atau Google Sheets
+// agar selalu menjadi format HH:mm.
 function formatTime(time) {
-  if (!time) return '-';
+  if (time === null || time === undefined || time === '') return '09:00';
 
-  if (time instanceof Date) {
+  // Jika berupa objek Date, ambil jam lokal perangkat.
+  if (time instanceof Date && !Number.isNaN(time.getTime())) {
     return `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
   }
 
-  return String(time).slice(0, 5);
+  const value = String(time).trim();
+
+  // Sudah berupa HH:mm atau HH:mm:ss.
+  const directMatch = value.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (directMatch) {
+    return `${directMatch[1].padStart(2, '0')}:${directMatch[2]}`;
+  }
+
+  // Nilai tanggal/waktu dari Google Sheets (misalnya tanggal 30-12-1899).
+  // Parsing Date membuat jam disesuaikan dengan zona waktu lokal perangkat.
+  const parsedDate = new Date(value);
+  if (!Number.isNaN(parsedDate.getTime())) {
+    return `${String(parsedDate.getHours()).padStart(2, '0')}:${String(parsedDate.getMinutes()).padStart(2, '0')}`;
+  }
+
+  // Cadangan untuk teks yang memuat jam di dalam keterangan tanggal.
+  const embeddedMatch = value.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::\d{2})?/);
+  if (embeddedMatch) {
+    return `${embeddedMatch[1].padStart(2, '0')}:${embeddedMatch[2]}`;
+  }
+
+  console.warn('Format waktu tidak dikenali:', time);
+  return '09:00';
 }
 
 function updateClock() {
@@ -704,12 +731,15 @@ async function saveEventSettings(e) {
   btn.textContent = 'Menyimpan...';
 
   const newName = document.getElementById('input-event-name').value.trim();
-  const newLateTime = document.getElementById('input-late-time').value;
+  const newLateTime = formatTime(document.getElementById('input-late-time').value);
 
   try {
     if (USE_SHEETS) {
       const updated = await apiPost({ action: 'updateSettings', eventName: newName, lateTime: newLateTime });
-      eventSettings = updated;
+      eventSettings = {
+        name: updated?.name || newName,
+        lateTime: formatTime(updated?.lateTime || newLateTime)
+      };
     } else {
       eventSettings = { name: newName, lateTime: newLateTime };
     }
@@ -726,7 +756,7 @@ async function saveEventSettings(e) {
 
 function updateEventDisplay() {
   document.getElementById('display-event-name').textContent = eventSettings.name;
-  document.getElementById('display-late-time').textContent = eventSettings.lateTime;
+  document.getElementById('display-late-time').textContent = formatTime(eventSettings.lateTime);
 }
 
 function renderAttendanceTable() {
@@ -813,7 +843,7 @@ async function resetAttendance() {
 function exportToCSV() {
   const rows = [
     ['Agenda Kegiatan', eventSettings.name],
-    ['Batas Tepat Waktu', eventSettings.lateTime + ' WIB'],
+    ['Batas Tepat Waktu', formatTime(eventSettings.lateTime) + ' WIB'],
     [],
     ['ID Anggota', 'NIM', 'Nama Lengkap', 'Jabatan / Divisi', 'Tanggal', 'Waktu Scan', 'Status Kehadiran']
   ];
