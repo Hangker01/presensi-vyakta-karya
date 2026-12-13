@@ -215,6 +215,17 @@ async function syncFromSheets() {
 // ==========================================
 // JAM REAL-TIME & NAVIGASI TAB
 // ==========================================
+
+function formatTime(time) {
+  if (!time) return '-';
+
+  if (time instanceof Date) {
+    return `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+  }
+
+  return String(time).slice(0, 5);
+}
+
 function updateClock() {
   const now = new Date();
   const timeStr = now.toLocaleTimeString('id-ID', { hour12: false });
